@@ -46,6 +46,10 @@ def write_atomically(path: str, text: str) -> None:
             f.write(text)
             f.flush()
             os.fsync(f.fileno())
+        # mkstemp creates the temp file 0600 and os.replace keeps that
+        # mode; the grader reads outputs as a different user, so the
+        # entry must be world-readable (0644) before the replace.
+        os.chmod(tmp_path, 0o644)
         os.replace(tmp_path, path)
     except BaseException:
         try:
@@ -59,6 +63,7 @@ def main() -> None:
     line = validated_line()
     out_dir = "/output" if os.path.isdir("/output") else os.path.join(".", "output")
     os.makedirs(out_dir, exist_ok=True)
+    os.chmod(out_dir, 0o755)
     path = os.path.join(out_dir, "entry.txt")
     write_atomically(path, line + "\n")
     print(line)
